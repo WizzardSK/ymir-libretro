@@ -15,7 +15,10 @@ if (NINTENDO_SWITCH2)
     set_target_properties(ymir_libretro PROPERTIES
         OUTPUT_NAME "ymir_libretro${LIBRETRO_SUFFIX}"
         SUFFIX ".elf"
+        NO_SONAME TRUE
     )
+    # libounce loads a core only if its DT_SONAME is the NRO's file name
+    target_link_options(ymir_libretro PRIVATE "-Wl,-soname,ymir_libretro${LIBRETRO_SUFFIX}.nro")
     target_sources(ymir_libretro PRIVATE switch2/mman.cpp switch2/sysconf.cpp)
 endif ()
 
