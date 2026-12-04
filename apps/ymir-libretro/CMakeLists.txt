@@ -10,6 +10,14 @@ set_target_properties(ymir_libretro PROPERTIES
     POSITION_INDEPENDENT_CODE ON
 )
 
+if (NINTENDO_SWITCH2)
+    # Switch 2 (libounce): an ELF shared object, made into an NRO by elf2nro
+    set_target_properties(ymir_libretro PROPERTIES
+        OUTPUT_NAME "ymir_libretro${LIBRETRO_SUFFIX}"
+        SUFFIX ".elf"
+    )
+endif ()
+
 target_include_directories(ymir_libretro PRIVATE
     include
 )
