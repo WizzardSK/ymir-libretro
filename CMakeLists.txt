@@ -159,6 +159,9 @@ if (NINTENDO_SWITCH2)
     # libounce is POSIX enough: concurrentqueue takes its semaphores (and other
     # vendored code its POSIX paths) only on __unix__, which its GCC leaves out
     add_compile_definitions(__unix__=1)
+    # the software VDP renderer's NEON code mixes vector types, which Clang
+    # and MSVC accept but GCC only with this
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-flax-vector-conversions>)
 endif ()
 
 add_subdirectory(vendor)

@@ -1,4 +1,5 @@
-// Switch 2 (libounce): mmap for mio by reading the file into memory; see
+// Switch 2 (libounce): mmap for mio by reading the file into memory, and
+// anonymous mappings (util::VirtualMemory) as zeroed memory; see
 // include/sys/mman.h.
 
 #include <sys/mman.h>
@@ -62,7 +63,7 @@ bool WriteAt(int fd, off_t offset, const void *buf, size_t length) {
 
 extern "C" void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset) {
     (void)addr;
-    if (length == 0 || fd < 0) {
+    if (length == 0 || (fd < 0 && !(flags & MAP_ANONYMOUS))) {
         errno = EINVAL;
         return MAP_FAILED;
     }
@@ -70,6 +71,12 @@ extern "C" void *mmap(void *addr, size_t length, int prot, int flags, int fd, of
     if (mem == nullptr) {
         errno = ENOMEM;
         return MAP_FAILED;
+    }
+    if (flags & MAP_ANONYMOUS) {
+        // zeroed memory, nothing behind it to write back
+        std::lock_guard lock{g_lock};
+        g_mappings.push_back({mem, length, -1, 0});
+        return mem;
     }
     if (!ReadAt(fd, offset, mem, length)) {
         free(mem);
