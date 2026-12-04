@@ -1,0 +1,47 @@
+# Runs the buildbot's Switch 2 job (libounce-cmake.yml) in its public image.
+name: switch 2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci-switch2]
+
+jobs:
+  libounce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build
+        run: |
+          docker run --rm --user root -v "$PWD":/src -w /src reallibretroretroarch/libretro-build-libounce-devkitpro bash -c '
+            git config --global --add safe.directory "*"
+            source $DEVKITPRO/switch2vars.sh
+            cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/libounce/cmake/Switch2.cmake -DOUNCE_SHARED=ON -DSWITCH2=ON -DLIBRETRO_SUFFIX=_libounce -DCMAKE_BUILD_TYPE=Release -DYmir_ENABLE_LIBRETRO=ON -DYmir_DEV_BUILD=OFF -DYmir_ENABLE_GPU_API=OFF > cfg.log 2>&1; rc=$?
+            grep -E "CMake (Error|Warning)|error" -A6 cfg.log | head -60
+            [ $rc = 0 ] || { tail -40 cfg.log; exit $rc; }
+            grep -E "^-- (ENABLE|HAVE)|OpenGL|JIT" cfg.log | head -30
+            ninja -C build -k 0 ymir_libretro > make.log 2>&1; rc=$?
+            tail -3 make.log | cut -c1-200
+            grep -E "error:|FAILED:" make.log | sed "s|/src/||" | sort | uniq -c | sort -rn | cut -c1-230 | head -120
+            grep -E "undefined reference" make.log | sed "s/.*undefined reference to //" | sort | uniq -c | sort -rn | head -60
+            [ $rc = 0 ] || exit $rc
+            T=$DEVKITPRO/devkitA64/bin/aarch64-none-elf; E=$(find build -name "ymir_libretro_libounce.elf" | head -1); ls -la $E
+            $T-readelf -dW $E | grep -E "NEEDED|SONAME"
+            echo "retro_* exported:"; $T-nm -D --defined-only $E | grep -c " T retro_"
+            for l in $(find $DEVKITPRO/libounce $DEVKITPRO/portlibs/switch2 -name "libounce.so*" -o -name "libstdc++.so*"); do $T-nm -D --defined-only $l 2>/dev/null; done | sed "s/.* //;s/@.*//" | sort -u > have.txt
+            echo "MISSING-BEGIN"; $T-nm -D --undefined-only $E | grep " U " | sed "s/.* //;s/@.*//" | sort -u | comm -23 - have.txt | tee missing.txt; echo "MISSING-END"
+            $DEVKITPRO/tools/bin/elf2nro $E ymir_libretro_libounce.nro && ls -la *.nro
+            [ ! -s missing.txt ]'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            cfg.log
+            make.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ymir_libretro_libounce
+          path: ymir_libretro_libounce.nro
