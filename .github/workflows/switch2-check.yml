@@ -18,6 +18,7 @@ jobs:
           docker run --rm --user root -v "$PWD":/src -w /src reallibretroretroarch/libretro-build-libounce-devkitpro bash -c '
             git config --global --add safe.directory "*"
             source $DEVKITPRO/switch2vars.sh
+            echo PROBE; find $DEVKITPRO -name semaphore.h | head; for l in $(find $DEVKITPRO/libounce -name "libounce.so*"); do $DEVKITPRO/devkitA64/bin/aarch64-none-elf-nm -D --defined-only $l | grep -E " (sem_|pthread_cond_timedwait|sysconf|if_nametoindex)"; done; echo PROBE-END
             cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/libounce/cmake/Switch2.cmake -DOUNCE_SHARED=ON -DSWITCH2=ON -DLIBRETRO_SUFFIX=_libounce -DCMAKE_BUILD_TYPE=Release -DYmir_ENABLE_LIBRETRO=ON -DYmir_DEV_BUILD=OFF -DYmir_ENABLE_GPU_API=OFF > cfg.log 2>&1; rc=$?
             grep -E "CMake (Error|Warning)|error" -A6 cfg.log | head -60
             [ $rc = 0 ] || { tail -40 cfg.log; exit $rc; }
