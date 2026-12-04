@@ -156,6 +156,9 @@ endif ()
 # memory), whose functions the libretro core links in
 if (NINTENDO_SWITCH2)
     include_directories(BEFORE ${CMAKE_CURRENT_SOURCE_DIR}/apps/ymir-libretro/switch2/include)
+    # libounce is POSIX enough: concurrentqueue takes its semaphores (and other
+    # vendored code its POSIX paths) only on __unix__, which its GCC leaves out
+    add_compile_definitions(__unix__=1)
 endif ()
 
 add_subdirectory(vendor)
