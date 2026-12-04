@@ -16,6 +16,7 @@ if (NINTENDO_SWITCH2)
         OUTPUT_NAME "ymir_libretro${LIBRETRO_SUFFIX}"
         SUFFIX ".elf"
     )
+    target_sources(ymir_libretro PRIVATE switch2/mman.cpp)
 endif ()
 
 target_include_directories(ymir_libretro PRIVATE

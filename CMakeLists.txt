@@ -151,6 +151,13 @@ if (Ymir_ENABLE_LIBRETRO)
 endif ()
 
 ## Include third-party libraries
+# Switch 2 (libounce) has no sys/mman.h: mio, which maps disc images and
+# backup RAM, gets the one in apps/ymir-libretro/switch2 (files read into
+# memory), whose functions the libretro core links in
+if (NINTENDO_SWITCH2)
+    include_directories(BEFORE ${CMAKE_CURRENT_SOURCE_DIR}/apps/ymir-libretro/switch2/include)
+endif ()
+
 add_subdirectory(vendor)
 
 ## Configure PGO (apply after vendor so third-party libs don't inherit flags)
